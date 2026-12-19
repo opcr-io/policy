@@ -191,7 +191,7 @@ jobs:
         run: |
           gh release download "${GITHUB_REF#refs/tags/}" -p "policy_windows_amd64.zip"
           printf "zip=%s\n" *.zip >> $GITHUB_OUTPUT
-          unzip -o *.zip && rm -v *.zip
+          tar -xf policy_windows_amd64.zip && rm -v *.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - 
