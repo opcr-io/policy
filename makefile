@@ -24,8 +24,8 @@ EXT_TMP_DIR        := ${EXT_DIR}/tmp
 GO_VER             := 1.27
 SVU_VER            := 3.4.4
 GOTESTSUM_VER      := 1.13.0
-GOLANGCI-LINT_VER  := 2.15.0
-GORELEASER_VER     := 2.20.5
+GOLANGCI-LINT_VER  := 2.16.0
+GORELEASER_VER     := 2.20.6
 SYFT_VER           := 1.13.0
 
 RELEASE_TAG        := $$(${EXT_BIN_DIR}/svu current)
