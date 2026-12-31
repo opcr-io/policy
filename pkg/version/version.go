@@ -23,33 +23,24 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strings"
-	"sync"
 	"text/tabwriter"
 	"time"
 )
 
-const (
-	unknown = "unknown"
-	devel   = "devel"
-)
+const unknown = "unknown"
 
-var (
-	once sync.Once
-	info = Info{}
-)
-
+// Info provides the version info.
 type Info struct {
-	Name         string `json:"name"`
-	Desc         string `json:"desc"`
-	URL          string `json:"url"`
-	GitVersion   string `json:"gitVersion"`
-	GitCommit    string `json:"gitCommit"`
-	GitTreeState string `json:"gitTreeState"`
-	BuildDate    string `json:"buildDate"`
-	GoVersion    string `json:"goVersion"`
-	Compiler     string `json:"compiler"`
-	Platform     string `json:"platform"`
-	AsciiArt     string `json:"-"`
+	Name      string `json:"name"`
+	Desc      string `json:"desc"`
+	URL       string `json:"url"`
+	Version   string `json:"version"`
+	Commit    string `json:"commit"`
+	BuildDate string `json:"buildDate"`
+	GoVersion string `json:"goVersion"`
+	Compiler  string `json:"compiler"`
+	Platform  string `json:"platform"`
+	AsciiArt  string `json:"-"`
 }
 
 func getBuildInfo() *debug.BuildInfo {
@@ -63,12 +54,12 @@ func getBuildInfo() *debug.BuildInfo {
 
 func getGitVersion(bi *debug.BuildInfo) string {
 	if bi == nil {
-		return unknown
+		return ""
 	}
 
 	// TODO: remove this when the issue https://github.com/golang/go/issues/29228 is fixed
 	if bi.Main.Version == "(devel)" || bi.Main.Version == "" {
-		return devel
+		return ""
 	}
 
 	return bi.Main.Version
@@ -78,25 +69,12 @@ func getCommit(bi *debug.BuildInfo) string {
 	return getKey(bi, "vcs.revision")
 }
 
-func getDirty(bi *debug.BuildInfo) string {
-	modified := getKey(bi, "vcs.modified")
-	if modified == "true" {
-		return "dirty"
-	}
-
-	if modified == "false" {
-		return "clean"
-	}
-
-	return unknown
-}
-
 func getBuildDate(bi *debug.BuildInfo) string {
 	buildTime := getKey(bi, "vcs.time")
 
 	t, err := time.Parse("2006-01-02T15:04:05Z", buildTime)
 	if err != nil {
-		return unknown
+		return ""
 	}
 
 	return t.Format("2006-01-02T15:04:05")
@@ -104,7 +82,7 @@ func getBuildDate(bi *debug.BuildInfo) string {
 
 func getKey(bi *debug.BuildInfo, key string) string {
 	if bi == nil {
-		return unknown
+		return ""
 	}
 
 	for _, iter := range bi.Settings {
@@ -113,30 +91,78 @@ func getKey(bi *debug.BuildInfo, key string) string {
 		}
 	}
 
-	return unknown
+	return ""
+}
+
+// Option can be used to customize the version after its gathered from the
+// environment.
+type Option func(i *Info)
+
+func WithName(name string) Option {
+	return func(i *Info) {
+		i.Name = name
+	}
+}
+
+func WithDesc(desc string) Option {
+	return func(i *Info) {
+		i.Desc = desc
+	}
+}
+
+func WithURL(url string) Option {
+	return func(i *Info) {
+		i.URL = url
+	}
+}
+
+func WithAsciiArt(name string) Option {
+	return func(i *Info) {
+		i.AsciiArt = name
+	}
+}
+
+func WithVersion(ver string) Option {
+	return func(i *Info) {
+		if ver != "" {
+			i.Version = ver
+		}
+	}
+}
+
+func WithCommit(commit string) Option {
+	return func(i *Info) {
+		if commit != "" {
+			i.Commit = commit
+		}
+	}
+}
+
+func WithBuildDate(date string) Option {
+	return func(i *Info) {
+		if date != "" {
+			i.BuildDate = date
+		}
+	}
 }
 
 // getVersionInfo represents known information on how this binary was built.
 func getVersionInfo(options ...Option) Info {
-	once.Do(func() {
-		buildInfo := getBuildInfo()
+	buildInfo := getBuildInfo()
+	i := Info{
+		Version:   cmp.Or(getGitVersion(buildInfo), "devel"),
+		Commit:    cmp.Or(getCommit(buildInfo), unknown),
+		BuildDate: cmp.Or(getBuildDate(buildInfo), unknown),
+		GoVersion: runtime.Version(),
+		Compiler:  runtime.Compiler,
+		Platform:  fmt.Sprintf("%s/%s", runtime.GOOS, runtime.GOARCH),
+	}
 
-		info = Info{
-			GitVersion:   cmp.Or(getGitVersion(buildInfo), "devel"),
-			GitCommit:    cmp.Or(getCommit(buildInfo), unknown),
-			GitTreeState: cmp.Or(getDirty(buildInfo), unknown),
-			BuildDate:    cmp.Or(getBuildDate(buildInfo), unknown),
-			GoVersion:    runtime.Version(),
-			Compiler:     runtime.Compiler,
-			Platform:     fmt.Sprintf("%s/%s", runtime.GOOS, runtime.GOARCH),
-		}
+	for _, opt := range options {
+		opt(&i)
+	}
 
-		for _, opt := range options {
-			opt(&info)
-		}
-	})
-
-	return info
+	return i
 }
 
 // String returns the string representation of the version info.
@@ -151,6 +177,7 @@ func (i *Info) String() string {
 		}
 
 		_, _ = fmt.Fprint(w, i.Name)
+
 		if i.Desc != "" {
 			_, _ = fmt.Fprintf(w, ": %s", i.Desc)
 		}
@@ -162,9 +189,8 @@ func (i *Info) String() string {
 		_, _ = fmt.Fprint(w, "\n\n")
 	}
 
-	_, _ = fmt.Fprintf(w, "GitVersion:\t%s\n", i.GitVersion)
-	_, _ = fmt.Fprintf(w, "GitCommit:\t%s\n", i.GitCommit)
-	_, _ = fmt.Fprintf(w, "GitTreeState:\t%s\n", i.GitTreeState)
+	_, _ = fmt.Fprintf(w, "Version:\t%s\n", i.Version)
+	_, _ = fmt.Fprintf(w, "Commit:\t%s\n", i.Commit)
 	_, _ = fmt.Fprintf(w, "BuildDate:\t%s\n", i.BuildDate)
 	_, _ = fmt.Fprintf(w, "GoVersion:\t%s\n", i.GoVersion)
 	_, _ = fmt.Fprintf(w, "Compiler:\t%s\n", i.Compiler)
