@@ -1,21 +1,35 @@
 package cmd
 
-import "github.com/opcr-io/policy/pkg/version"
+import (
+	"fmt"
+	"os"
 
-type VersionCmd struct{}
+	"github.com/opcr-io/policy/pkg/version"
+)
+
+type VersionCmd struct {
+	Json  bool `flag:"json" help:"output version info as JSON object"`
+	NoArt bool `flag:"no-art" help:"suppress ASCII art output"`
+}
 
 func (c *VersionCmd) Run(g *Globals) error {
-	v := version.GetInfo()
+	vi := version.GetVersionInfo()
+	if c.NoArt {
+		vi.AsciiArt = ""
+	}
 
-	g.App.UI.Normal().
-		WithStringValue("version", v.Version).
-		WithStringValue("date", v.Date).
-		WithStringValue("commit", v.Commit).
-		Msg("Policy CLI.")
+	if c.Json {
+		str, err := vi.JSONString()
+		if err != nil {
+			return err
+		}
 
-	g.App.Cancel()
+		fmt.Fprintf(os.Stdout, "%s\n", str)
 
-	<-g.App.Context.Done()
+		return nil
+	}
+
+	fmt.Fprintf(os.Stdout, "%s\n", vi.String())
 
 	return nil
 }
