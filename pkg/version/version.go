@@ -149,9 +149,7 @@ func WithBuildDate(date string) Option {
 
 func WithBuildBy(builder string) Option {
 	return func(i *Info) {
-		if builder != "" {
-			i.Builder = builder
-		}
+		i.Builder = cmp.Or(builder, unknown)
 	}
 }
 
