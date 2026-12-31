@@ -87,6 +87,11 @@ linters:
         rules:
           json: snake
           yaml: snake
+
+        overrides:
+          - pkg: pkg/version
+            rules:
+              json: camel
               
     wsl_v5:
       allow-first-in-block: true
@@ -95,6 +100,11 @@ linters:
 
   exclusions:
     generated: lax
+
+    rules:
+      - path: pkg/version/
+        linters:
+          - mnd
 
 formatters:
   enable:
