@@ -17,9 +17,10 @@ var asciiArt string
 //
 //nolint:gochecknoglobals // set by linker
 var (
-	ver    string
-	commit string
-	date   string
+	ver     string
+	commit  string
+	date    string
+	builder string
 )
 
 func GetVersionInfo() *Info {
@@ -31,6 +32,7 @@ func GetVersionInfo() *Info {
 		WithVersion(ver),
 		WithCommit(commit),
 		WithBuildDate(date),
+		WithBuildBy(builder),
 	)
 
 	return &vi

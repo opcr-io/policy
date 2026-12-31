@@ -40,6 +40,7 @@ type Info struct {
 	GoVersion string `json:"goVersion"`
 	Compiler  string `json:"compiler"`
 	Platform  string `json:"platform"`
+	Builder   string `json:"builder"`
 	AsciiArt  string `json:"-"`
 }
 
@@ -146,6 +147,14 @@ func WithBuildDate(date string) Option {
 	}
 }
 
+func WithBuildBy(builder string) Option {
+	return func(i *Info) {
+		if builder != "" {
+			i.Builder = builder
+		}
+	}
+}
+
 // getVersionInfo represents known information on how this binary was built.
 func getVersionInfo(options ...Option) Info {
 	buildInfo := getBuildInfo()
@@ -195,6 +204,7 @@ func (i *Info) String() string {
 	_, _ = fmt.Fprintf(w, "GoVersion:\t%s\n", i.GoVersion)
 	_, _ = fmt.Fprintf(w, "Compiler:\t%s\n", i.Compiler)
 	_, _ = fmt.Fprintf(w, "Platform:\t%s\n", i.Platform)
+	_, _ = fmt.Fprintf(w, "Builder:\t%s\n", i.Builder)
 
 	_ = w.Flush()
 
